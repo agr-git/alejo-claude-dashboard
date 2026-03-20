@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Alejo × Claude — Activity Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Lora:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root{
+      --bg:        #141413;
+      --bg2:       #1a1916;
+      --bg3:       #211f1c;
+      --border:    #2e2c28;
+      --border2:   #3a3733;
+      --orange:    #d97757;
+      --orange-dk: #C15F3C;
+      --orange-lt: #e89575;
+      --text-1:    #faf9f5;
+      --text-2:    #b0aea5;
+      --text-3:    #6e6c67;
+      --cream:     #F4F3EE;
+      --green:     #788c5d;
+      --blue:      #6a9bcc;
+    }
+
+    *{margin:0;padding:0;box-sizing:border-box;}
+
+    body{
+      background:var(--bg);
+      font-family:'Poppins',system-ui,sans-serif;
+      color:var(--text-1);
+      min-height:100vh;
+      padding:32px 24px 56px;
+    }
+
+    /* ── Top bar ── */
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      max-width:1080px;
+      margin:0 auto 28px;
+      gap:20px;
+    }
+
+    .topbar-left{ display:flex; align-items:center; gap:18px; }
+
+    /* ── Pixel-art Claude Bot ── */
+    .clawd{ display:flex; align-items:flex-end; gap:0; user-select:none; }
+    .clawd svg{ filter: drop-shadow(0 0 8px rgba(217,119,87,0.45)); }
+
+    .bot-eye-l, .bot-eye-r{
+      animation: botBlink 3.8s ease-in-out infinite;
+    }
+    .bot-eye-r{ animation-delay: 0.05s; }
+    @keyframes botBlink{
+      0%,88%,100%{ fill:#141413; }
+      94%{         fill:#d97757; }
+    }
+    .bot-cursor{
+      animation: botPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes botPulse{
+      0%,100%{ opacity:1; }
+      50%{     opacity:0.15; }
+    }
+
+    .topbar-title h1{
+      font-size:19px;
+      font-weight:700;
+      color:var(--text-1);
+      letter-spacing:-.4px;
+      font-family:'Poppins',sans-serif;
+    }
+    .topbar-title p{
+      font-size:11.5px;
+      color:var(--text-3);
+      margin-top:2px;
+      font-family:'Lora',serif;
+      font-style:italic;
+    }
+
+    /* Anthropic asterisk logo */
+    .ant-logo{ display:flex; align-items:center; flex-shrink:0; }
+    .ant-logo svg{ width:36px; height:36px; }
+
+    /* ── Tabs ── */
+    .tabs{
+      display:flex;
+      gap:3px;
+      max-width:1080px;
+      margin:0 auto 24px;
+      background:var(--bg2);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:4px;
+      width:fit-content;
+    }
+    .tab{
+      padding:9px 22px;
+      border-radius:8px;
+      font-size:12.5px;
+      font-weight:600;
+      cursor:pointer;
+      color:var(--text-3);
+      border:none;
+      background:transparent;
+      transition:all .18s;
+      font-family:'Poppins',sans-serif;
+    }
+    .tab:hover{ color:var(--text-2); }
+    .tab.active{
+      background:var(--bg3);
+      color:var(--text-1);
+      box-shadow:0 2px 10px rgba(0,0,0,.4);
+      border:1px solid var(--border2);
+    }
+
+    /* ── Card ── */
+    .card{
+      background:var(--bg2);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:32px 38px 28px;
+      max-width:1080px;
+      margin:0 auto 18px;
+      box-shadow:0 16px 48px rgba(0,0,0,.4);
+    }
+
+    /* ── Stats row ── */
+    .stats-row{ display:flex; gap:14px; margin-bottom:30px; flex-wrap:wrap; }
+    .stat{
+      background:var(--bg3);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:16px 20px;
+      flex:1; min-width:110px;
+      transition:border-color .2s;
+    }
+    .stat:hover{ border-color:var(--border2); }
+    .stat-value{ font-size:26px; font-weight:800; font-family:'Poppins',sans-serif; }
+    .stat-label{ font-size:10px; color:var(--text-3); text-transform:uppercase; letter-spacing:.9px; margin-top:3px; }
+    .c-orange .stat-value{ color:var(--orange); }
+    .c-orange-dk .stat-value{ color:var(--orange-dk); }
+    .c-green .stat-value{ color:var(--green); }
+    .c-blue .stat-value{ color:var(--blue); }
+    .c-cream .stat-value{ color:var(--cream); }
+    .c-muted .stat-value{ color:var(--text-2); }
+
+    /* ── Section title ── */
+    .section-title{
+      font-size:11px; font-weight:700; color:var(--text-3);
+      text-transform:uppercase; letter-spacing:1px; margin-bottom:18px;
+      font-family:'Poppins',sans-serif;
+    }
+
+    /* ── Chart ── */
+    .chart-wrap{ position:relative; height:350px; margin-bottom:6px; }
+
+    /* ── Phase pills ── */
+    .phase-pills{ display:flex; gap:7px; flex-wrap:wrap; margin-top:20px; }
+    .pill{
+      font-size:10.5px; padding:4px 11px; border-radius:20px;
+      border:1px solid; font-family:'Poppins',sans-serif;
+    }
+
+    /* ── Two-column layout ── */
+    .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:18px; }
+    @media(max-width:680px){ .two-col{ grid-template-columns:1fr; } }
+
+    .inner-card{
+      background:var(--bg3);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:20px 22px;
+    }
+    .inner-title{
+      font-size:11px; font-weight:700; color:var(--text-3);
+      text-transform:uppercase; letter-spacing:.9px; margin-bottom:14px;
+    }
+
+    /* ── Project list ── */
+    .proj-list{ display:flex; flex-direction:column; gap:7px; max-height:270px; overflow-y:auto; }
+    .proj-item{
+      display:flex; align-items:center; gap:10px;
+      padding:7px 11px; border-radius:9px;
+      background:var(--bg2); border:1px solid var(--border);
+      font-size:11.5px; transition:border-color .15s;
+    }
+    .proj-item:hover{ border-color:var(--border2); }
+    .proj-dot{ width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+    .proj-name{ color:var(--text-2); flex:1; }
+    .proj-date{ color:var(--text-3); font-size:10.5px; font-family:'JetBrains Mono',monospace; }
+
+    /* ── Donut ── */
+    .donut-wrap{ position:relative; height:210px; }
+
+    /* ── Insight grid ── */
+    .insight-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px; }
+    @media(max-width:680px){ .insight-grid{ grid-template-columns:1fr; } }
+    .insight{
+      background:var(--bg3); border:1px solid var(--border);
+      border-radius:14px; padding:18px 20px;
+    }
+    .insight-icon{ font-size:20px; margin-bottom:7px; }
+    .insight-text{ font-size:12px; color:var(--text-2); line-height:1.6; font-family:'Lora',serif; }
+    .insight-text strong{ color:var(--text-1); font-family:'Poppins',sans-serif; }
+
+    /* ── Analysis tab ── */
+    .analysis-body{ max-width:1080px; margin:0 auto; }
+
+    .summary-banner{
+      background:linear-gradient(135deg, var(--bg3) 0%, var(--bg2) 100%);
+      border:1px solid var(--border);
+      border-top:2px solid var(--orange);
+      border-radius:18px; padding:28px 36px; margin-bottom:16px; text-align:center;
+    }
+    .summary-banner h2{
+      font-size:21px; font-weight:800; color:var(--text-1);
+      margin-bottom:9px; font-family:'Poppins',sans-serif;
+    }
+    .summary-banner p{
+      font-size:13px; color:var(--text-2); max-width:660px;
+      margin:0 auto; line-height:1.75; font-family:'Lora',serif; font-style:italic;
+    }
+
+    .chapter{
+      background:var(--bg2); border:1px solid var(--border);
+      border-radius:14px; padding:24px 28px; margin-bottom:12px;
+      transition:border-color .2s;
+    }
+    .chapter:hover{ border-color:var(--border2); }
+    .chapter-header{ display:flex; align-items:baseline; gap:11px; margin-bottom:12px; flex-wrap:wrap; }
+    .chapter-num{
+      font-size:10px; font-weight:700; color:var(--orange);
+      text-transform:uppercase; letter-spacing:1.2px;
+      background:rgba(217,119,87,0.12); padding:3px 10px;
+      border-radius:20px; border:1px solid rgba(217,119,87,0.25);
+      font-family:'JetBrains Mono',monospace;
+    }
+    .chapter-title{ font-size:15px; font-weight:700; color:var(--text-1); font-family:'Poppins',sans-serif; }
+    .chapter-meta{ font-size:10.5px; color:var(--text-3); margin-left:auto; font-family:'JetBrains Mono',monospace; }
+    .chapter-body{ font-size:12.5px; color:var(--text-2); line-height:1.75; font-family:'Lora',serif; }
+    .chapter-body strong{ color:var(--text-1); font-family:'Poppins',sans-serif; font-style:normal; }
+    .chapter-body em{ color:var(--orange-lt); }
+
+    /* ── Milestone table ── */
+    .milestone-table{ width:100%; border-collapse:collapse; margin-top:14px; }
+    .milestone-table th{
+      text-align:left; font-size:10px; font-weight:700; color:var(--text-3);
+      text-transform:uppercase; letter-spacing:.9px;
+      padding:8px 12px; border-bottom:1px solid var(--border);
+      font-family:'Poppins',sans-serif;
+    }
+    .milestone-table td{
+      font-size:12px; color:var(--text-2);
+      padding:9px 12px; border-bottom:1px solid #1e1c18;
+      font-family:'Lora',serif;
+    }
+    .milestone-table td:first-child{
+      color:var(--orange); font-weight:600;
+      white-space:nowrap; font-family:'JetBrains Mono',monospace;
+      font-size:11px;
+    }
+    .milestone-table tr:last-child td{ border-bottom:none; }
+    .milestone-table tr:hover td{ background:var(--bg3); }
+
+    /* ── Domain grid ── */
+    .domain-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+    @media(max-width:680px){ .domain-grid{ grid-template-columns:1fr; } }
+    .domain-card{
+      background:var(--bg3); border:1px solid var(--border);
+      border-radius:12px; padding:18px 20px;
+    }
+    .domain-card .domain-title{
+      font-size:13px; font-weight:700; color:var(--text-1);
+      margin-bottom:7px; font-family:'Poppins',sans-serif;
+    }
+    .domain-card .domain-body{
+      font-size:12px; color:var(--text-2); line-height:1.65;
+      font-family:'Lora',serif;
+    }
+
+    /* tab panels */
+    .panel{ display:none; }
+    .panel.active{ display:block; }
+
+    /* footer */
+    .footer{
+      text-align:center; font-size:11px; color:var(--text-3);
+      margin-top:24px; font-family:'JetBrains Mono',monospace;
+    }
+
+    /* scrollbar */
+    .proj-list::-webkit-scrollbar{ width:4px; }
+    .proj-list::-webkit-scrollbar-track{ background:var(--bg); }
+    .proj-list::-webkit-scrollbar-thumb{ background:var(--border2); border-radius:4px; }
+
+    /* orange accent line on top of tabs */
+    .tabs-wrapper{ position:relative; }
+
+    /* divider line */
+    .divider{
+      width:100%; max-width:1080px; margin:0 auto 18px;
+      height:1px; background:linear-gradient(90deg,transparent,var(--border),transparent);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<div class="topbar">
+  <div class="topbar-left">
+    <!-- Pixel-art Claude Bot (Clawd) — faithful to Claude Code mascot -->
+    <div class="clawd">
+      <svg viewBox="0 0 100 72" width="56" height="40" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+        <!-- Body -->
+        <rect x="20" y="0"  width="60" height="50" fill="#d97757"/>
+        <!-- Left eye recess (animates blink) -->
+        <rect class="bot-eye-l" x="28" y="8"  width="18" height="18" fill="#141413"/>
+        <!-- Right eye recess (animates blink) -->
+        <rect class="bot-eye-r" x="54" y="8"  width="18" height="18" fill="#141413"/>
+        <!-- Left arm -->
+        <rect x="8"  y="18" width="12" height="12" fill="#d97757"/>
+        <!-- Right arm -->
+        <rect x="80" y="18" width="12" height="12" fill="#d97757"/>
+        <!-- Left leg -->
+        <rect x="28" y="50" width="18" height="22" fill="#d97757"/>
+        <!-- Right leg -->
+        <rect x="54" y="50" width="18" height="22" fill="#d97757"/>
+        <!-- Cursor underscore below bot -->
+        <rect class="bot-cursor" x="44" y="68" width="12" height="4" fill="#d97757"/>
+      </svg>
+    </div>
+
+    <div class="topbar-title">
+      <h1>Alejo × Claude</h1>
+      <p>Activity Dashboard · May 2024 – March 2026</p>
+    </div>
+  </div>
+
+  <!-- Anthropic asterisk — 8 arms at 45° intervals, rounded pill shape -->
+  <div class="ant-logo">
+    <svg viewBox="0 0 80 80" width="38" height="38" xmlns="http://www.w3.org/2000/svg" aria-label="Anthropic">
+      <g transform="translate(40,40)">
+        <rect x="-4" y="-32" width="8" height="26" rx="4" fill="#d97757" transform="rotate(0)"/>
+        <rect x="-4" y="-32" width="8" height="26" rx="4" fill="#d97757" transform="rotate(45)"/>
+        <rect x="-4" y="-32" width="8" height="26" rx="4" fill="#d97757" transform="rotate(90)"/>
+        <rect x="-4" y="-32" width="8" height="26" rx="4" fill="#d97757" transform="rotate(135)"/>
+        <rect x="-4" y="-32" width="8" height="26" rx="4" fill="#d97757" transform="rotate(180)"/>
+        <rect x="-4" y="-32" width="8" height="26" rx="4" fill="#d97757" transform="rotate(225)"/>
+        <rect x="-4" y="-32" width="8" height="26" rx="4" fill="#d97757" transform="rotate(270)"/>
+        <rect x="-4" y="-32" width="8" height="26" rx="4" fill="#d97757" transform="rotate(315)"/>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<!-- ── Tabs ── -->
+<div style="max-width:1080px;margin:0 auto 24px;">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overall',this)">🌐 Overall</button>
+    <button class="tab" onclick="switchTab('conversations',this)">💬 Conversations</button>
+    <button class="tab" onclick="switchTab('projects',this)">📁 Projects</button>
+    <button class="tab" onclick="switchTab('analysis',this)">📖 Analysis</button>
+  </div>
+</div>
+
+<!-- ════════════════ OVERALL ════════════════ -->
+<div id="panel-overall" class="panel active">
+  <div class="card">
+    <div class="stats-row">
+      <div class="stat c-orange"><div class="stat-value">915</div><div class="stat-label">Standalone Conversations</div></div>
+      <div class="stat c-blue"><div class="stat-value">61</div><div class="stat-label">Projects Created</div></div>
+      <div class="stat c-cream"><div class="stat-value">10,026</div><div class="stat-label">Total Messages</div></div>
+      <div class="stat c-green"><div class="stat-value">302+</div><div class="stat-label">KB Documents</div></div>
+      <div class="stat c-muted"><div class="stat-value">23</div><div class="stat-label">Active Months</div></div>
+    </div>
+
+    <div class="section-title">Combined activity — Conversations + Projects per month</div>
+    <div class="chart-wrap"><canvas id="overallChart"></canvas></div>
+
+    <div class="insight-grid">
+      <div class="insight">
+        <div class="insight-icon">🌱</div>
+        <div class="insight-text"><strong>Started May 2024</strong> with a coffee brand idea and 7 exploratory chats. First Project launched August 2024. By month 4, three professional identities were already running simultaneously.</div>
+      </div>
+      <div class="insight">
+        <div class="insight-icon">🚀</div>
+        <div class="insight-text"><strong>Peak: May 2025</strong> — 82 conversations + 5 projects in 31 days. Building the ENACTUS automation system while running LinkedIn content and writing international grant proposals.</div>
+      </div>
+      <div class="insight">
+        <div class="insight-icon">🏗️</div>
+        <div class="insight-text"><strong>By 2026</strong>, AutonomIA+ standardizes all Projects. Four named agents created: <strong>Ara</strong>, <strong>Ramona</strong>, <strong>ADPA</strong>, <strong>Derek</strong>. The user became the architect.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ CONVERSATIONS ════════════════ -->
+<div id="panel-conversations" class="panel">
+  <div class="card">
+    <div class="stats-row">
+      <div class="stat c-orange"><div class="stat-value">915</div><div class="stat-label">Total Conversations</div></div>
+      <div class="stat c-green"><div class="stat-value">82</div><div class="stat-label">Peak · May/2025</div></div>
+      <div class="stat c-cream"><div class="stat-value">10,026</div><div class="stat-label">Messages Exchanged</div></div>
+      <div class="stat c-muted"><div class="stat-value">~11</div><div class="stat-label">Avg Msgs / Chat</div></div>
+    </div>
+
+    <div class="section-title">Standalone conversations per month</div>
+    <div class="chart-wrap"><canvas id="convChart"></canvas></div>
+
+    <div class="phase-pills">
+      <span class="pill" style="color:#b0aea5;border-color:#3a3733;">🌱 Curious Beginner · May–Jul/2024</span>
+      <span class="pill" style="color:#6a9bcc;border-color:#2a3f52;">🔧 Finding Footing · Aug–Oct/2024</span>
+      <span class="pill" style="color:#d97757;border-color:#5c3520;">⚡ Productivity Surge · Nov–Dec/2024</span>
+      <span class="pill" style="color:#788c5d;border-color:#2f3924;">🪞 Identity Phase · Q1/2025</span>
+      <span class="pill" style="color:#e89575;border-color:#5c3520;">🚀 Builder Phase · Q2/2025</span>
+      <span class="pill" style="color:#C15F3C;border-color:#4a2516;">🌿 Practitioner · Q3/2025</span>
+      <span class="pill" style="color:#F4F3EE;border-color:#4a4840;">🔗 Full Integration · Q4/2025</span>
+      <span class="pill" style="color:#faf9f5;border-color:#3a3733;">🎯 Strategic Clarity · Q1/2026</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ PROJECTS ════════════════ -->
+<div id="panel-projects" class="panel">
+  <div class="card">
+    <div class="stats-row">
+      <div class="stat c-blue"><div class="stat-value">61</div><div class="stat-label">Total Projects</div></div>
+      <div class="stat c-orange"><div class="stat-value">17</div><div class="stat-label">4P Consulting</div></div>
+      <div class="stat c-green"><div class="stat-value">9</div><div class="stat-label">Agro Consulting</div></div>
+      <div class="stat c-orange-dk"><div class="stat-value">6</div><div class="stat-label">Bellavista Coffee</div></div>
+      <div class="stat c-muted"><div class="stat-value">7</div><div class="stat-label">LinkedIn Tools</div></div>
+    </div>
+
+    <div class="section-title">Projects created per month</div>
+    <div class="chart-wrap" style="height:260px"><canvas id="projChart"></canvas></div>
+
+    <div class="two-col">
+      <div class="inner-card">
+        <div class="inner-title">Projects by Category</div>
+        <div class="donut-wrap"><canvas id="donutChart"></canvas></div>
+      </div>
+      <div class="inner-card">
+        <div class="inner-title">All 61 Projects — Timeline</div>
+        <div class="proj-list" id="projList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ ANALYSIS ════════════════ -->
+<div id="panel-analysis" class="panel">
+  <div class="analysis-body">
+
+    <div class="summary-banner">
+      <h2>Two Years · Two Datasets · One Journey</h2>
+      <p>915 standalone conversations and 61 configured Projects, read together, reveal not just how Claude was used — but who Alejo was becoming while using it. From a coffee brand idea in May 2024 to a personal AI operating system called AutonomIA+ in March 2026.</p>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">Ch. 01</span>
+        <span class="chapter-title">The Curious Beginner</span>
+        <span class="chapter-meta">May – Jul 2024 · 15 convs · 0 projects</span>
+      </div>
+      <div class="chapter-body">
+        Everything starts on May 6, 2024: <em>"Claude hablemos en español, ¿vale?"</em> — a coffee brand brief, a persona assignment, and a personal financial goal. No Projects exist yet. Claude is a chatbot, not a system. Prompts begin with <strong>"Assume you are an expert with 20+ years of experience..."</strong> — role-play as scaffolding. Topics range from business theory to financial instruments to shoulder physiology. Three languages appear in the first three months.
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">Ch. 02</span>
+        <span class="chapter-title">Finding Footing</span>
+        <span class="chapter-meta">Aug – Oct 2024 · 85 convs · 5 projects</span>
+      </div>
+      <div class="chapter-body">
+        First two Projects appear. <strong>4P | Job Search</strong> launches in August — 11 documents, still being updated in 2026. Conversations sharpen fast: grant proposals, CV optimization, document analysis. By October: 27-document <strong>Proposals IDH</strong> project — seed of an entire consulting practice. Three simultaneous identities — farmer, consultant, content creator — visible by month 6.
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">Ch. 03</span>
+        <span class="chapter-title">The Productivity Surge</span>
+        <span class="chapter-meta">Nov – Dec 2024 · 105 convs · 4 projects</span>
+      </div>
+      <div class="chapter-body">
+        Volume doubles. <strong>LinkedIn Coffee Voice</strong> launches with 16 knowledge base documents — the first of four content system generations. <strong>[BV] Estados Financieros</strong> — the first Bellavista Coffee project — organizes raw farm financial data. Conversation thread length drops to 8 messages average: Alejo has learned that focused, single-task threads outperform sprawling ones. French peaks at ~30% of conversations.
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">Ch. 04</span>
+        <span class="chapter-title">Identity & Strategy</span>
+        <span class="chapter-meta">Q1 2025 · 77 convs · 7 projects</span>
+      </div>
+      <div class="chapter-body">
+        The dataset's single longest conversation (104 messages) opens January — a deep strategic exploration of the global coffee supply chain. 7 new Projects including <strong>Personal Branding</strong>, LinkedIn analytics, and <strong>Dev Learning</strong> (active until 2026). For the first time, Alejo uses Claude to learn how to use Claude better — the meta-loop that will define 2025.
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">Ch. 05</span>
+        <span class="chapter-title">The Builder Phase</span>
+        <span class="chapter-meta">Q2 2025 · 209 convs · 12 projects — largest quarter</span>
+      </div>
+      <div class="chapter-body">
+        May 2025: 82 conversations and 5 projects in 31 days. <strong>Code enters the picture.</strong> The ENACTUS Apps Script project (22 KB docs) builds a full automated evaluation system with OpenAI integration. <strong>Power Prompting!</strong> and the <strong>AI Proficiency Test</strong> launch. LinkedIn Copywriter reaches 24 knowledge base documents. First MCP mention in June. The user is now building systems, not just producing content.
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">Ch. 06</span>
+        <span class="chapter-title">The Practitioner</span>
+        <span class="chapter-meta">Q3 2025 · 143 convs · 13 projects</span>
+      </div>
+      <div class="chapter-body">
+        Three professional tracks run in parallel. <strong>Bellavista Coffee:</strong> Telegram automation, DigiNotas app (18 KB docs), real-time field data systems. <strong>Agro consulting:</strong> HYLEA project (25 docs), Ara persona deployed across multiple projects. <strong>Career:</strong> <em>Ramona</em> officially named in September — a YAML-configured PM agent with Notion MCP and n8n integrations. Claude Code mentioned for the first time.
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">Ch. 07</span>
+        <span class="chapter-title">Full Integration</span>
+        <span class="chapter-meta">Q4 2025 · 156 convs · 10 projects</span>
+      </div>
+      <div class="chapter-body">
+        No discovery moments remain — only execution. SKN cluster peaks with SBUX proposal (5 versions, 14 docs). <strong>BV | General</strong> hub: 19 files, full farm PRD. LinkedIn post drafted about AI as an anchor during a difficult personal moment. CV updated in LaTeX in both Spanish and English. The tool is invisible — which means mastery is real.
+      </div>
+    </div>
+
+    <div class="chapter">
+      <div class="chapter-header">
+        <span class="chapter-num">Ch. 08</span>
+        <span class="chapter-title">Strategic Clarity</span>
+        <span class="chapter-meta">Q1 2026 · 125 convs · 8 projects</span>
+      </div>
+      <div class="chapter-body">
+        Left SKN in January 2026. TPM transition strategy begins. <strong>AutonomIA+</strong> — a personal AI operating system — is formalized as a universal system prompt across all new Projects. 5 new projects created in March alone, including <strong>4P | Claude Onboarding Pal:</strong> a tool to teach others how to use Claude. The learner has become the teacher. French is now used for real scheduling conversations about farm visits.
+      </div>
+    </div>
+
+    <!-- Milestones -->
+    <div class="card" style="margin-top:0">
+      <div class="section-title">Key Milestones Across Both Datasets</div>
+      <table class="milestone-table">
+        <thead><tr><th>Date</th><th>Milestone</th></tr></thead>
+        <tbody>
+          <tr><td>May 6, 2024</td><td>First conversation — coffee brand idea in Spanish</td></tr>
+          <tr><td>Aug 7, 2024</td><td>First Project created — How to use Claude</td></tr>
+          <tr><td>Aug 12, 2024</td><td>First professional Project (4P | Job Search) — still active Feb 2026</td></tr>
+          <tr><td>Oct 9, 2024</td><td>First grant proposal project — Proposals IDH, 27 knowledge base docs</td></tr>
+          <tr><td>Nov 6, 2024</td><td>First content system — LinkedIn Coffee Voice, 16 docs</td></tr>
+          <tr><td>Nov 25, 2024</td><td>First Bellavista Coffee Project — farm financial statements</td></tr>
+          <tr><td>Jan 2025</td><td>Longest conversation ever — 104 messages on coffee supply chain</td></tr>
+          <tr><td>May 2025</td><td>Peak month — 82 conversations + 5 projects in 31 days</td></tr>
+          <tr><td>Jun 2025</td><td>First MCP mention — Claude begins connecting to external systems</td></tr>
+          <tr><td>Jul 2025</td><td>Ara appears — first named AI agent deployed</td></tr>
+          <tr><td>Aug 2025</td><td>DigiNotas built — full farm app in a Project (18 KB docs)</td></tr>
+          <tr><td>Sep 1, 2025</td><td>Ramona officially named — YAML-configured PM agent</td></tr>
+          <tr><td>Sep 2025</td><td>Peak project month — 6 new projects, agro consulting at full intensity</td></tr>
+          <tr><td>Dec 2025</td><td>Career introspection project — most personally significant in dataset</td></tr>
+          <tr><td>Jan 2026</td><td>Left SKN; TPM career transition begins formally</td></tr>
+          <tr><td>Mar 2026</td><td>Claude Onboarding Pal — building tools to teach others Claude</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 5 Domains -->
+    <div class="card" style="margin-top:0">
+      <div class="section-title">Five Domains, Two Years</div>
+      <div class="domain-grid">
+        <div class="domain-card">
+          <div class="domain-title">☕ Bellavista Coffee Farm</div>
+          <div class="domain-body">From a side-income concept in May 2024 to a full operating farm with its own data architecture, drying facility science, agronomic protocols, and farm management system PRD. The most complete learning arc in the dataset — from concept to scientific expertise.</div>
+        </div>
+        <div class="domain-card">
+          <div class="domain-title">🌾 Grant Proposals & Agro Consulting</div>
+          <div class="domain-body">Started October 2024 with 27 documents and a USAID proposal. Peaked with the SKN cluster in 2025 — 8 projects across GIZ, DFCD, Starbucks, Swiss Contact. All using Ara: a named senior agricultural development consultant persona.</div>
+        </div>
+        <div class="domain-card">
+          <div class="domain-title">📣 LinkedIn Content Creation</div>
+          <div class="domain-body">Four full generations of content assistant projects from Nov 2024 to Nov 2025. The Colombian-colloquial + professional voice first articulated in conversation one became a 4th-gen production machine with voice analysis, viral frameworks, and a complete narrative biography.</div>
+        </div>
+        <div class="domain-card">
+          <div class="domain-title">⚙️ Automation & Software Building</div>
+          <div class="domain-body">Appeared suddenly in May 2025 and grew fast: ENACTUS evaluation system, Supabase/DigiNotas, Telegram via n8n, React dashboards, job search automation pipelines. By 2026, new projects follow the AutonomIA+ standard with full PROJECT_BLUEPRINT.md documentation.</div>
+        </div>
+        <div class="domain-card" style="grid-column:1/-1">
+          <div class="domain-title">🎯 Career & Professional Identity</div>
+          <div class="domain-body">The quietest but most consequential thread. Runs from the first CV in August 2024 through career coaching, LinkedIn personal branding, identity introspection, and the explicit TPM transition of 2026. The arc: from "Sustainability Program Manager" to "AI PM / Technical Program Manager" — with every CV iteration, coaching session, and career conversation documented in the dataset.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">conversations.json &amp; projects.json · Claude Cowork Mode · March 2026</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────
+const MONTHS = [
+  "May/2024","Jun/2024","Jul/2024","Aug/2024","Sep/2024","Oct/2024",
+  "Nov/2024","Dec/2024","Jan/2025","Feb/2025","Mar/2025","Apr/2025",
+  "May/2025","Jun/2025","Jul/2025","Aug/2025","Sep/2025","Oct/2025",
+  "Nov/2025","Dec/2025","Jan/2026","Feb/2026","Mar/2026"
+];
+const CONV_DATA = [7,2,6,23,29,33,52,53,25,26,26,48,82,79,74,31,38,72,45,39,58,35,32];
+const PROJ_DATA = [0,0,0,2,0,3,4,0,1,3,3,3,5,4,5,2,6,5,3,2,3,2,5];
+
+const PHASE_COLORS = [
+  '#b0aea5','#b0aea5','#b0aea5',
+  '#6a9bcc','#6a9bcc','#6a9bcc',
+  '#d97757','#d97757',
+  '#788c5d','#788c5d','#788c5d',
+  '#e89575','#e89575','#e89575',
+  '#C15F3C','#C15F3C','#C15F3C',
+  '#F4F3EE','#F4F3EE','#F4F3EE',
+  '#faf9f5','#faf9f5','#faf9f5'
+];
+
+const CAT_COLORS = {
+  "4P Consulting":    "#d97757",
+  "Agro Consulting":  "#788c5d",
+  "Bellavista Coffee":"#C15F3C",
+  "LinkedIn Tools":   "#6a9bcc",
+  "General":          "#b0aea5",
+  "AI/Prompting":     "#e8d5c4",
+  "Personal Finance": "#a8956b",
+};
+const CAT_COUNTS = {
+  "4P Consulting":17,"Agro Consulting":9,"Bellavista Coffee":6,
+  "LinkedIn Tools":7,"General":19,"AI/Prompting":2,"Personal Finance":1,
+};
+
+const ALL_PROJECTS = [
+  {name:"How to use Claude",          date:"2024-08-07", cat:"General"},
+  {name:"4P | Job Search",            date:"2024-08-12", cat:"4P Consulting"},
+  {name:"Proposals IDH",              date:"2024-10-09", cat:"Agro Consulting"},
+  {name:"No Name & Tu a Tu Business", date:"2024-10-23", cat:"General"},
+  {name:"Prompting Po",               date:"2024-10-24", cat:"AI/Prompting"},
+  {name:"Status Report",              date:"2024-11-05", cat:"General"},
+  {name:"LinkedIn Coffee Voice",      date:"2024-11-06", cat:"LinkedIn Tools"},
+  {name:"HLT",                        date:"2024-11-19", cat:"General"},
+  {name:"[BV] Estados Financieros",   date:"2024-11-25", cat:"Bellavista Coffee"},
+  {name:"LinkedIn Outreach Message",  date:"2025-01-25", cat:"LinkedIn Tools"},
+  {name:"Personal Branding",          date:"2025-02-12", cat:"General"},
+  {name:"LinkedIn Profile Analysis",  date:"2025-02-19", cat:"LinkedIn Tools"},
+  {name:"Landing Page Bellavista Co", date:"2025-02-27", cat:"Bellavista Coffee"},
+  {name:"LinkedIn Assistant #2",      date:"2025-03-09", cat:"LinkedIn Tools"},
+  {name:"Dev Learning",               date:"2025-03-10", cat:"General"},
+  {name:"PM Portfolio",               date:"2025-03-18", cat:"4P Consulting"},
+  {name:"BV | Bellavista Drying Facility", date:"2025-04-12", cat:"Bellavista Coffee"},
+  {name:"Swiss Contact",              date:"2025-04-14", cat:"Agro Consulting"},
+  {name:"LinkedIn Copywriter Asst",   date:"2025-04-14", cat:"LinkedIn Tools"},
+  {name:"App Script Project",         date:"2025-05-01", cat:"4P Consulting"},
+  {name:"Power Prompting!",           date:"2025-05-01", cat:"AI/Prompting"},
+  {name:"Derek - Financial Partner",  date:"2025-05-09", cat:"Personal Finance"},
+  {name:"AI Proficiency Test",        date:"2025-05-14", cat:"General"},
+  {name:"4P | ENACTUS | Apps Script #2", date:"2025-05-16", cat:"4P Consulting"},
+  {name:"Effective Claude Projects Research", date:"2025-06-03", cat:"General"},
+  {name:"LinkedIn Copywriter Asst 2.0", date:"2025-06-18", cat:"LinkedIn Tools"},
+  {name:"LinkedIn Analyser Tool",     date:"2025-06-21", cat:"LinkedIn Tools"},
+  {name:"Project Test",               date:"2025-06-26", cat:"General"},
+  {name:"MacBook Pro Crash Diagnostic",date:"2025-07-12", cat:"General"},
+  {name:"4P | IDH Hylean Project",    date:"2025-07-15", cat:"4P Consulting"},
+  {name:"4P | SKN Caribecafé",        date:"2025-07-17", cat:"Agro Consulting"},
+  {name:"BV | Telegram Automation",   date:"2025-07-24", cat:"Bellavista Coffee"},
+  {name:"4B | Phy-gital Ag Agency",   date:"2025-07-25", cat:"4P Consulting"},
+  {name:"PC | Finance Partner",       date:"2025-08-21", cat:"Personal Finance"},
+  {name:"BV | Data Capturing",        date:"2025-08-22", cat:"Bellavista Coffee"},
+  {name:"4P | Ramona PM Assistant",   date:"2025-09-01", cat:"4P Consulting"},
+  {name:"4P | Research Fund Asst",    date:"2025-09-08", cat:"4P Consulting"},
+  {name:"SKN | Análisis Chatbot",     date:"2025-09-11", cat:"Agro Consulting"},
+  {name:"SKN / GIZ",                  date:"2025-09-17", cat:"Agro Consulting"},
+  {name:"SKN | DFCD",                 date:"2025-09-25", cat:"Agro Consulting"},
+  {name:"SKN | Ishimitsu",            date:"2025-09-29", cat:"Agro Consulting"},
+  {name:"BV | Solar Energy Project",  date:"2025-10-04", cat:"Bellavista Coffee"},
+  {name:"LinkedIn Strategyzer",       date:"2025-10-06", cat:"LinkedIn Tools"},
+  {name:"BV | General",               date:"2025-10-18", cat:"Bellavista Coffee"},
+  {name:"SKN | SBUX",                 date:"2025-10-23", cat:"Agro Consulting"},
+  {name:"4P | Research Agent",        date:"2025-10-29", cat:"4P Consulting"},
+  {name:"SKN | Colombia Productiva",  date:"2025-11-06", cat:"Agro Consulting"},
+  {name:"4P | LinkedIn Content-Pal 3.0", date:"2025-11-06", cat:"4P Consulting"},
+  {name:"SKN | OPEX",                 date:"2025-11-24", cat:"Agro Consulting"},
+  {name:"4P | Project Exploring",     date:"2025-12-19", cat:"4P Consulting"},
+  {name:"4P | Career Introspection",  date:"2025-12-30", cat:"4P Consulting"},
+  {name:"AGR | Torre Plaza",          date:"2026-01-09", cat:"General"},
+  {name:"4P | Mission Control Center",date:"2026-01-13", cat:"4P Consulting"},
+  {name:"SKN | Swiss Contact",        date:"2026-01-15", cat:"Agro Consulting"},
+  {name:"Test",                       date:"2026-02-05", cat:"General"},
+  {name:"4P | TPM Portfolio",         date:"2026-02-06", cat:"4P Consulting"},
+  {name:"4P | Job Search Automation", date:"2026-03-04", cat:"4P Consulting"},
+  {name:"BV | AIOS | Data Analytics", date:"2026-03-09", cat:"Bellavista Coffee"},
+  {name:"4P | Voice App",             date:"2026-03-11", cat:"4P Consulting"},
+  {name:"4P | Learning Bud",          date:"2026-03-12", cat:"4P Consulting"},
+  {name:"4P | Claude Onboarding Pal", date:"2026-03-12", cat:"4P Consulting"},
+];
+
+// ── Tab switching ──────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Chart helpers ──────────────────────────────────────
+const ORANGE = '#d97757';
+const GREEN  = '#788c5d';
+const BLUE   = '#6a9bcc';
+const BG2    = '#1a1916';
+const BORDER = '#2e2c28';
+
+function warmGradient(ctx, color, h) {
+  const g = ctx.createLinearGradient(0, 0, 0, h || 350);
+  g.addColorStop(0, color + '44');
+  g.addColorStop(1, color + '06');
+  return g;
+}
+
+const TOOLTIP_OPTS = {
+  backgroundColor: '#211f1c',
+  borderColor: '#3a3733',
+  borderWidth: 1,
+  titleColor: '#faf9f5',
+  bodyColor: '#b0aea5',
+  padding: 12,
+  titleFont: { family: 'Poppins', weight: '600' },
+  bodyFont: { family: 'Lora' }
+};
+
+const SCALE_X = {
+  grid: { color: 'rgba(255,255,255,0.03)' },
+  ticks: { color: '#6e6c67', font: { size: 10, family: 'JetBrains Mono' }, maxRotation: 45, minRotation: 35 }
+};
+
+// ── Overall chart ──────────────────────────────────────
+(function(){
+  const ctx = document.getElementById('overallChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [
+        {
+          label: 'conversations',
+          data: CONV_DATA,
+          fill: true,
+          backgroundColor: warmGradient(ctx, ORANGE),
+          borderColor: ORANGE, borderWidth: 2.5, tension: 0.38,
+          pointBackgroundColor: PHASE_COLORS, pointBorderColor: '#141413',
+          pointBorderWidth: 2, pointRadius: 5, pointHoverRadius: 8,
+          yAxisID: 'y'
+        },
+        {
+          label: 'projects created',
+          data: PROJ_DATA,
+          fill: true,
+          backgroundColor: warmGradient(ctx, GREEN),
+          borderColor: GREEN, borderWidth: 2, tension: 0.38,
+          pointBackgroundColor: GREEN, pointBorderColor: '#141413',
+          pointBorderWidth: 2, pointRadius: 4, pointHoverRadius: 7,
+          yAxisID: 'y2'
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: true, labels: { color: '#b0aea5', font: { size: 11, family:'Poppins' }, boxWidth: 14, padding: 18 } },
+        tooltip: TOOLTIP_OPTS
+      },
+      scales: {
+        x: SCALE_X,
+        y: {
+          beginAtZero: true, position: 'left',
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { color: ORANGE, font: { size: 10, family:'JetBrains Mono' } },
+          title: { display: true, text: 'Conversations', color: ORANGE, font: { size: 10 } }
+        },
+        y2: {
+          beginAtZero: true, position: 'right',
+          grid: { drawOnChartArea: false },
+          ticks: { color: GREEN, font: { size: 10, family:'JetBrains Mono' } },
+          title: { display: true, text: 'Projects', color: GREEN, font: { size: 10 } }
+        }
+      }
+    }
+  });
+})();
+
+// ── Conversations chart ────────────────────────────────
+(function(){
+  const ctx = document.getElementById('convChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: 'conversations',
+        data: CONV_DATA,
+        fill: true,
+        backgroundColor: warmGradient(ctx, ORANGE),
+        borderColor: ORANGE, borderWidth: 2.5, tension: 0.38,
+        pointBackgroundColor: PHASE_COLORS, pointBorderColor: '#141413',
+        pointBorderWidth: 2, pointRadius: 6, pointHoverRadius: 9,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: TOOLTIP_OPTS },
+      scales: {
+        x: SCALE_X,
+        y: {
+          beginAtZero: true,
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { color: '#6e6c67', font: { size: 10, family:'JetBrains Mono' } },
+          title: { display: true, text: 'Conversations / Month', color: '#6e6c67', font: { size: 10 } }
+        }
+      }
+    }
+  });
+})();
+
+// ── Projects bar chart ─────────────────────────────────
+(function(){
+  const ctx = document.getElementById('projChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: 'projects created',
+        data: PROJ_DATA,
+        backgroundColor: PROJ_DATA.map(v => v === 0 ? '#211f1c' : GREEN+'bb'),
+        borderColor:     PROJ_DATA.map(v => v === 0 ? '#211f1c' : GREEN),
+        borderWidth: 1.5, borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: TOOLTIP_OPTS },
+      scales: {
+        x: SCALE_X,
+        y: {
+          beginAtZero: true,
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { color: '#6e6c67', font: { size: 10, family:'JetBrains Mono' } },
+          title: { display: true, text: 'Projects Created', color: '#6e6c67', font: { size: 10 } }
+        }
+      }
+    }
+  });
+})();
+
+// ── Donut chart ────────────────────────────────────────
+(function(){
+  const ctx = document.getElementById('donutChart').getContext('2d');
+  const cats = Object.keys(CAT_COLORS);
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: cats,
+      datasets: [{
+        data: cats.map(c => CAT_COUNTS[c] || 0),
+        backgroundColor: cats.map(c => CAT_COLORS[c] + 'cc'),
+        borderColor:     cats.map(c => CAT_COLORS[c]),
+        borderWidth: 2, hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: {
+        legend: { position:'right', labels:{ color:'#b0aea5', font:{size:10,family:'Poppins'}, boxWidth:12, padding:10 } },
+        tooltip: TOOLTIP_OPTS
+      }
+    }
+  });
+})();
+
+// ── Project list ───────────────────────────────────────
+(function(){
+  const container = document.getElementById('projList');
+  ALL_PROJECTS.forEach(p => {
+    const color = CAT_COLORS[p.cat] || '#6e6c67';
+    const el = document.createElement('div');
+    el.className = 'proj-item';
+    el.innerHTML = `
+      <div class="proj-dot" style="background:${color}"></div>
+      <div class="proj-name">${p.name}</div>
+      <div class="proj-date">${p.date}</div>
+    `;
+    container.appendChild(el);
+  });
+})();
+</script>
+</body>
+</html>
